@@ -181,10 +181,10 @@ def calcular_ingenieria_pura(kva_total, voltaje_str, es_entrada=False, tipo_eq="
         if amp > proteccion_fase_por_hilo: 
             calibre_fase = awg
             break
-                
-        num_conductores_tierra = math.ceil(proteccion / 4000) if proteccion > 4000 else 1
-        if (4000 * num_conductores_tierra) <= proteccion: num_conductores_tierra += 1
-        proteccion_tierra_por_hilo = proteccion / num_conductores_tierra
+
+    num_conductores_tierra = math.ceil(proteccion / 4000) if proteccion > 4000 else 1
+    if (4000 * num_conductores_tierra) <= proteccion: num_conductores_tierra += 1
+    proteccion_tierra_por_hilo = proteccion / num_conductores_tierra
 
     calibre_tierra = "500 KCMIL"
     for awg, amp in TABLA_TIERRA:
@@ -241,6 +241,36 @@ def calcular_ingenieria_filtros(capacidad_str, voltaje_str, tipo_eq, tipo_instal
             break
 
     return {"corriente": round(corriente_base, 2), "corriente_fase": round(corriente_fase, 2), "corriente_neutro": round(corriente_neutro, 2), "proteccion": int(proteccion), "calibre_fase": calibre_fase, "hilos_fase": num_conductores_fase, "calibre_neutro": calibre_neutro, "hilos_neutro": num_conductores_neutro, "tierra": calibre_tierra, "hilos_tierra": num_conductores_tierra}
+
+def calcular_ingenieria_trafo_puro(kva_total, voltaje_str, tipo_instalacion="Defecto"):
+    v_ll = float(voltaje_str.split("/")[-1].replace("D", "").replace("V", "").strip())
+    corriente = (kva_total * 1000) / (math.sqrt(3) * v_ll)
+    proteccion = math.ceil(corriente / 10) * 10
+        
+    tabla_fase = TABLA_FASE_CHAROLA_75 if tipo_instalacion == "Charola" else (TABLA_FASE_LIBRE_75 if tipo_instalacion == "Libre" else TABLA_FASE_NEUTRO)
+    max_amp = tabla_fase[-1][1]
+
+    num_conductores = math.ceil(proteccion / max_amp) if proteccion >= max_amp else 1
+    if (max_amp * num_conductores) <= proteccion: num_conductores += 1
+    amp_por_hilo = proteccion / num_conductores
+        
+    calibre_fase = tabla_fase[-1][0]
+    for awg, amp in tabla_fase:
+        if amp > amp_por_hilo: 
+            calibre_fase = awg
+            break
+
+    num_tierra = math.ceil(proteccion / 4000) if proteccion > 4000 else 1
+    if (4000 * num_tierra) <= proteccion: num_tierra += 1
+    amp_tierra = proteccion / num_tierra
+    
+    calibre_tierra = "500 KCMIL"
+    for awg, amp in TABLA_TIERRA:
+        if amp > amp_tierra:
+            calibre_tierra = awg
+            break
+            
+    return {"corriente": round(corriente, 2), "proteccion": int(proteccion), "calibre_fase": calibre_fase, "hilos_fase": num_conductores, "calibre_neutro": calibre_fase, "hilos_neutro": num_conductores, "tierra": calibre_tierra, "hilos_tierra": num_tierra}
 
 def calcular_ingenieria_trafo_puro(kva_total, voltaje_str, tipo_instalacion="Defecto"):
     v_ll = float(voltaje_str.split("/")[-1].replace("D", "").replace("V", "").strip())
